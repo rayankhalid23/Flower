@@ -27,6 +27,7 @@ def _locked(phone: str) -> bool:
 
 def profile_dict(p: Provider) -> dict:
     return {
+        **p.opts,
         "id": p.id, "slug": p.slug, "name": p.name, "field": p.field, "bio": p.bio, "city": p.city,
         "whatsapp": p.whatsapp, "avatar_url": p.avatar_url, "theme": p.theme, "cover": p.cover,
         "button_text": p.button_text, "sections": p.sections, "status": p.status,
@@ -59,6 +60,7 @@ def signup(body: SignupIn, db: Session = Depends(get_db)):
     if not ok:
         raise HTTPException(409, "الرابط مستخدم" if reason == "taken" else "الرابط غير صالح")
     provider = Provider(
+        theme="ink", cover="grad", settings={"works_layout": "large"},  # قالب المصوّر
         slug=body.slug, name=body.name.strip(), field=body.field, status="trial",
         trial_ends_at=now_local() + timedelta(days=config.TRIAL_DAYS),
     )

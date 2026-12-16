@@ -29,21 +29,27 @@ async function init(){
   catch(e){$('pv').innerHTML='<div class="empty" style="padding:80px 0">الصفحة غير متاحة</div>';return}
   render();
 }
+const waLink=text=>`https://wa.me/218${page.provider.whatsapp.slice(1)}${text?'?text='+encodeURIComponent(text):''}`;
+const askText=s=>`السلام عليكم، نبي نحجز: ${s?s.title:''}`;
 function stars(n){return '★'.repeat(n)+'☆'.repeat(5-n)}
 function render(){
   const p=page.provider,sec=p.sections;
   document.title=p.name+' — Freelancer Platform';
   const pv=$('pv');applyTheme(pv,p.theme);
-  const works=page.works.length?`<section><h5>أعمالي</h5><div class="mini">${page.works.slice(0,9).map(w=>`<i title="${esc(w.title)}" ${w.media_url?`style="background-image:url('${esc(w.media_url)}')"`:''}></i>`).join('')}</div></section>`:'';
+  const works=page.works.length?`<section><h5>أعمالي</h5><div class="mini ${esc(p.works_layout)}">${page.works.slice(0,30).map(w=>`<i data-t="${esc(w.title)}" title="${esc(w.title)}" ${w.media_url?`style="background-image:url('${esc(w.media_url)}')"`:''}></i>`).join('')}</div></section>`:'';
   const svcs=page.services.length?`<section><h5>خدماتي</h5>${page.services.map(s=>`
     <div class="svc" data-id="${s.id}"><div>${esc(s.title)}<small>${s.kind==='event'?`${fmtDay(s.starts_at)} · ${fmtTime(s.starts_at)} · باقي <span class="num">${s.seats_left}</span> مقعد`:`<span class="num">${s.duration_min}</span> دقيقة`}</small></div><span class="num">${s.price} د.ل</span></div>`).join('')}</section>`:'';
   const revs=page.reviews.length?`<section><h5>التقييمات</h5>${page.reviews.map(r=>`<div class="rev" style="margin-bottom:6px"><b>${stars(r.rating)}</b><br>${esc(r.text)}<br><small style="color:var(--muted)">${esc(r.first_name)}</small></div>`).join('')}</section>`:'';
-  const contact=p.whatsapp&&sec.contact?`<section><div class="contact"><a href="https://wa.me/218${p.whatsapp.slice(1)}"><span>واتساب</span></a></div></section>`:'';
-  pv.innerHTML=`<div class="cover ${({orb:'',grad:'c-grad',solid:'c-solid'})[p.cover]}"></div>
-    <div class="head"><div class="av">${esc(p.name[0])}</div><h4>${esc(p.name)}</h4><div class="bio">${esc(p.bio)}${p.city?' · '+esc(p.city):''}</div></div>
-    <div style="height:14px"></div>${works}${svcs}${revs}${contact}`;
+  const links=[p.whatsapp&&sec.contact?[waLink(),'واتساب']:null,p.instagram?['https://instagram.com/'+p.instagram,'إنستغرام']:null,
+    p.facebook?['https://facebook.com/'+p.facebook,'فيسبوك']:null,p.tiktok?['https://tiktok.com/@'+p.tiktok,'تيك توك']:null].filter(Boolean);
+  const info=[p.address&&esc(p.address),p.hours_text&&esc(p.hours_text),p.map_url&&`<a href="${esc(p.map_url)}" target="_blank" rel="noopener">الموقع على الخريطة</a>`].filter(Boolean);
+  const contact=links.length||info.length?`<section><h5>التواصل</h5><div class="contact">${links.map(([u,t])=>`<a href="${esc(u)}" target="_blank" rel="noopener"><span>${t}</span></a>`).join('')}</div>${info.length?`<div class="info">${info.join('<br>')}</div>`:''}</section>`:'';
+  const policy=page.services.length?`<section><h5>الحجز والإلغاء</h5><ul class="terms"><li>${p.allow_cancel?(p.cancel_hours?`تقدر تلغي قبل الموعد بـ <span class="num">${p.cancel_hours}</span> ساعة على الأقل`:'تقدر تلغي حتى وقت الموعد'):'للإلغاء تواصل مع المزوّد'}</li>${p.terms.map(t=>`<li>${esc(t)}</li>`).join('')}</ul></section>`:'';
+  pv.innerHTML=`<div class="cover ${({grad:'c-grad',solid:'c-solid'})[p.cover]||''}" ${p.cover==='image'&&p.cover_url?`style="background-image:url('${esc(p.cover_url)}')"`:''}></div>
+    <div class="head"><div class="av" ${p.logo_url?`style="background-image:url('${esc(p.logo_url)}')"`:''}>${p.logo_url?'':esc(p.name[0])}</div><h4>${esc(p.name)}</h4><div class="bio">${esc(p.bio)}${p.city?' · '+esc(p.city):''}</div></div>
+    <div style="height:14px"></div>${works}${svcs}${revs}${policy}${contact}`;
   const sticky=$('sticky');sticky.hidden=!page.services.length;
-  $('bookbtn').textContent=p.button_text;$('bookbtn').style.background=getComputedStyle(pv).getPropertyValue('--a');
+  $('bookbtn').textContent=p.booking_method==='whatsapp'?'احجز عبر واتساب':p.button_text;$('bookbtn').style.background=getComputedStyle(pv).getPropertyValue('--a');
   if(!p.accepting_bookings){$('bookbtn').disabled=true;$('bookbtn').textContent='الحجز متوقف حالياً'}
   pv.querySelectorAll('.svc').forEach(el=>el.onclick=()=>openSheet(+el.dataset.id));
 }
@@ -52,6 +58,9 @@ $('bg').onclick=e=>{if(e.target===$('bg'))$('bg').classList.remove('on')};
 
 function openSheet(id){
   chosen=page.services.find(s=>s.id===id);pickedSlot=null;
+  const p=page.provider;
+  if(!p.accepting_bookings)return;
+  if(p.booking_method==='whatsapp'){location.href=waLink(askText(chosen));return}
   $('bg').classList.add('on');
   const today=isoDay(new Date());
   $('sheet').innerHTML=`<h3>احجز</h3><div class="err" id="serr" hidden></div>
@@ -59,7 +68,9 @@ function openSheet(id){
     <div id="when"></div>
     <label class="field"><span>الاسم</span><input id="b-name" placeholder="الاسم الكامل"></label>
     <label class="field"><span>رقم الهاتف</span><input id="b-phone" type="tel" dir="ltr" inputmode="numeric" placeholder="09XXXXXXXX"></label>
-    <button class="btn primary" id="b-go">إرسال الحجز</button>`;
+    ${p.terms.length?`<ul class="terms">${p.terms.map(t=>`<li>${esc(t)}</li>`).join('')}</ul><label class="agree"><input type="checkbox" id="b-ok">أوافق على الشروط</label>`:''}
+    <button class="btn primary" id="b-go">إرسال الحجز</button>
+    ${p.booking_method==='both'&&p.whatsapp?`<a class="btn ghost" href="${esc(waLink(askText(chosen)))}">أو احجز عبر واتساب</a>`:''}`;
   const sv=$('svcs');if(sv)sv.onclick=e=>{const b=e.target.closest('button');if(b)openSheet(+b.dataset.id)};
   drawWhen(today);$('b-go').onclick=submit;
 }
@@ -84,6 +95,7 @@ async function submit(){
   const body={service_id:chosen.id,name:$('b-name').value,phone:$('b-phone').value};
   if(chosen.kind==='session'){if(!pickedSlot){serr.textContent='اختر وقتاً';serr.hidden=false;return}body.starts_at=$('b-day').value+'T'+pickedSlot+':00'}
   else body.seats=+$('b-seats').value||1;
+  if($('b-ok')){if(!$('b-ok').checked){serr.textContent='وافق على الشروط أولاً';serr.hidden=false;return}body.accept_terms=true}
   $('b-go').disabled=true;
   try{const r=await API.post(`/api/p/${slug}/bookings`,body,{auth:false});done(r)}
   catch(ex){serr.textContent=ex.message;serr.hidden=false;$('b-go').disabled=false}
@@ -91,8 +103,9 @@ async function submit(){
 function done(r){
   const link=location.origin+'/u/'+slug+'?t='+r.tracking_token;
   const accs=page.payment_accounts.map(a=>`<div class="paybox"><b>${esc(a.holder_name)}</b>${a.bank?`<span>${esc(a.bank)}</span>`:''}${a.iban?`<span class="num">${esc(a.iban)}</span>`:''}${a.note?`<span>${esc(a.note)}</span>`:''}</div>`).join('');
-  $('sheet').innerHTML=`<h3>تم إرسال طلبك</h3>
-    <div class="paybox"><span>الحالة: بانتظار تأكيد المزوّد</span><b class="num">${r.price} د.ل${r.deposit?` · العربون ${r.deposit} د.ل`:''}</b></div>
+  $('sheet').innerHTML=`<h3>${r.status==='confirmed'?'تم تأكيد حجزك':'تم إرسال طلبك'}</h3>
+    ${page.provider.thanks_message?`<p>${esc(page.provider.thanks_message)}</p>`:''}
+    <div class="paybox"><span>الحالة: ${r.status==='confirmed'?'مؤكد':'بانتظار تأكيد المزوّد'}</span><b class="num">${r.price} د.ل${r.deposit?` · العربون ${r.deposit} د.ل`:''}</b></div>
     ${accs?`<h5 style="font-weight:800">حسابات الدفع</h5>${accs}`:''}
     <a class="btn primary" href="${link}">متابعة حجزك</a>
     <button class="btn ghost" onclick="$('bg').classList.remove('on')">إغلاق</button>`;
@@ -107,10 +120,16 @@ async function track(tok){
     pv.innerHTML=`<div class="head" style="margin-top:0;padding-top:28px"><h4>${esc(t.provider.name)}</h4><div class="bio">حجزك</div></div>
       <section style="padding-top:16px"><div class="paybox"><b>${esc(t.service_title)}</b><span>${fmtDay(t.starts_at)} · <span class="num">${fmtTime(t.starts_at)}</span></span>
       <span>الحالة: <b>${STATUS_AR[t.status]}</b></span><span class="num">المطلوب ${t.price} د.ل · المدفوع ${t.paid_amount} د.ل</span></div></section>
+      ${t.can_cancel?`<section><button class="btn ghost" id="cancel">إلغاء الحجز</button><div class="err" id="cerr" hidden></div></section>`
+        :['pending','confirmed'].includes(t.status)?`<section><div class="info">للإلغاء تواصل مع المزوّد</div></section>`:''}
       ${t.status==='completed'?`<section><h5>قيّم تجربتك</h5><div class="stars" id="stars">${[1,2,3,4,5].map(i=>`<button data-i="${i}">★</button>`).join('')}</div>
         <label class="field"><input id="rtext" placeholder="كلمة عن التجربة (اختياري)" style="background:var(--bg)"></label>
         <button class="btn primary" id="rsend" style="margin-top:10px;background:var(--primary)">إرسال التقييم</button><div class="err" id="rerr" hidden></div></section>`:''}
       ${t.provider.whatsapp?`<section><div class="contact"><a href="https://wa.me/218${t.provider.whatsapp.slice(1)}"><span>تواصل عبر واتساب</span></a></div></section>`:''}`;
+    const cb=$('cancel');
+    if(cb)cb.onclick=async()=>{if(!confirm('متأكد تبي تلغي الحجز؟'))return;cb.disabled=true;
+      try{await API.post(`/api/bookings/track/${encodeURIComponent(tok)}/cancel`,{},{auth:false});track(tok)}
+      catch(ex){$('cerr').textContent=ex.message;$('cerr').hidden=false;cb.disabled=false}};
     let rating=0;const st=$('stars');
     if(st){st.onclick=e=>{const b=e.target.closest('button');if(!b)return;rating=+b.dataset.i;[...st.children].forEach((x,i)=>x.classList.toggle('on',i<rating))};
       $('rsend').onclick=async()=>{ if(!rating) return;

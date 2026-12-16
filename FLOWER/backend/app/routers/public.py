@@ -33,8 +33,13 @@ def public_page(slug: str, db: Session = Depends(get_db)):
         "provider": {"slug": p.slug, "name": p.name, "bio": p.bio, "city": p.city, "field": p.field,
                      "avatar_url": p.avatar_url, "theme": p.theme, "cover": p.cover,
                      "button_text": p.button_text, "sections": sec,
-                     "whatsapp": p.whatsapp if sec["contact"] else None,
-                     "accepting_bookings": p.status in ("trial", "active")},
+                     "whatsapp": p.whatsapp if sec["contact"] or p.opts["booking_method"] != "online" else None,
+                     "accepting_bookings": p.status in ("trial", "active"),
+                     **{k: p.opts[k] for k in ("logo_url", "cover_url", "works_layout", "booking_method",
+                                               "min_notice_hours", "max_days_ahead", "allow_cancel",
+                                               "cancel_hours", "terms", "thanks_message")},
+                     **{k: p.opts[k] if sec["contact"] else "" for k in ("instagram", "facebook", "tiktok",
+                                                                          "address", "map_url", "hours_text")}},
         "works": [], "services": [], "reviews": [], "payment_accounts": [],
     }
     if sec["works"]:
@@ -83,6 +88,11 @@ def create_booking(slug: str, body: BookingIn, db: Session = Depends(get_db)):
     p = _provider(db, slug)
     if p.status not in ("trial", "active"):
         raise HTTPException(403, "هذه الصفحة لا تستقبل حجوزات حالياً")
+    opts = p.opts
+    if opts["booking_method"] == "whatsapp":
+        raise HTTPException(403, "الحجز في هذه الصفحة عبر واتساب")
+    if opts["terms"] and not body.accept_terms:
+        raise HTTPException(422, "يجب الموافقة على الشروط")
     s = db.scalar(select(Service).where(Service.id == body.service_id, Service.provider_id == p.id,
                                         Service.active.is_(True)))
     if not s:
@@ -112,7 +122,7 @@ def create_booking(slug: str, body: BookingIn, db: Session = Depends(get_db)):
         start, end = s.starts_at, s.starts_at + timedelta(minutes=s.duration_min)
 
     b = Booking(provider_id=p.id, service_id=s.id, customer_name=body.name.strip(), customer_phone=body.phone,
-                starts_at=start, ends_at=end, seats=seats, notes=body.notes, status="pending",
+                starts_at=start, ends_at=end, seats=seats, notes=body.notes, status="confirmed" if opts["auto_confirm"] else "pending",
                 tracking_token=secrets.token_urlsafe(18)[:24])
     db.add(b)
     db.commit()
@@ -127,11 +137,29 @@ def _by_token(db: Session, token: str) -> Booking:
     return b
 
 
+def can_cancel(p: Provider, b: Booking) -> bool:
+    """هل يقدر العميل يلغي بنفسه الآن؟ حسب سياسة المزوّد."""
+    o = p.opts
+    return bool(o["allow_cancel"] and b.status in ACTIVE
+                and now_local() + timedelta(hours=o["cancel_hours"]) < b.starts_at)
+
+
+@router.post("/bookings/track/{token}/cancel")
+def cancel(token: str, db: Session = Depends(get_db)):
+    b = _by_token(db, token)
+    if not can_cancel(db.get(Provider, b.provider_id), b):
+        raise HTTPException(409, "لا يمكن إلغاء هذا الحجز الآن، تواصل مع المزوّد")
+    b.status = "cancelled"
+    db.commit()
+    return {"status": "cancelled"}
+
+
 @router.get("/bookings/track/{token}")
 def track(token: str, db: Session = Depends(get_db)):
     b = _by_token(db, token)
     p = db.get(Provider, b.provider_id)
-    return {"status": b.status, "service_title": b.service.title, "starts_at": b.starts_at.isoformat(),
+    return {"can_cancel": can_cancel(p, b), "allow_cancel": p.opts["allow_cancel"],
+            "cancel_hours": p.opts["cancel_hours"], "status": b.status, "service_title": b.service.title, "starts_at": b.starts_at.isoformat(),
             "seats": b.seats, "price": b.service.price * b.seats, "paid_amount": b.paid_amount,
             "customer_first_name": b.customer_name.split()[0],
             "provider": {"slug": p.slug, "name": p.name, "whatsapp": p.whatsapp}}

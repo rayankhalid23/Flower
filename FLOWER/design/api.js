@@ -32,6 +32,15 @@ const API = {
     try { return await this.get('/api/me'); }
     catch (e) { if (e.status === 401) { this.token = null; location.href = 'login.html'; } throw e; }
   },
+  /** تصغير الصورة في المتصفح ثم رفعها (يقلل الحجم ويحذف بيانات EXIF). */
+  async upload(file) {
+    const img = await createImageBitmap(file).catch(() => { throw new Error('الملف ليس صورة صالحة'); });
+    const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    const fd = new FormData(); fd.append('file', await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85)), 'image.jpg');
+    return (await this.post('/api/provider/uploads', fd)).url;
+  },
   logout() { this.token = null; location.href = 'login.html'; },
 };
 

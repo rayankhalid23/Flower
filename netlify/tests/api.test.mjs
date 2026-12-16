@@ -286,6 +286,70 @@ describe("الحجز", () => {
   });
 });
 
+describe("تخصيص الصفحة والحجز", () => {
+  const set = (token, body) => call("PATCH", "/api/provider/profile", { token, body });
+
+  test("الحقول الجديدة تُحفظ وتظهر للعامة، وغير الصالح مرفوض", async () => {
+    const token = await signup();
+    const me = (await ok("GET", "/api/me", { token })).provider;
+    assert.deepEqual([me.theme, me.cover, me.works_layout], ["ink", "grad", "large"]); // قالب المصوّر
+    const r = await set(token, { logo_url: "/media/sara/a.jpg", cover_url: "https://x.com/c.jpg", cover: "image", works_layout: "slider",
+      instagram: "@sara.ly", address: "طرابلس", terms: ["  شرط  ", ""], thanks_message: "شكراً", sections: { works: true } });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    const p = (await ok("GET", "/api/p/sara")).provider;
+    assert.deepEqual([p.cover, p.works_layout, p.instagram, p.terms], ["image", "slider", "sara.ly", ["شرط"]]);
+    for (const body of [{ works_layout: "x" }, { booking_method: "x" }, { logo_url: "javascript:1" }, { cover_url: "https://a.com/')x" },
+      { instagram: "a b" }, { map_url: "http://x" }, { cancel_hours: 999 }, { max_days_ahead: 0 }, { terms: Array(11).fill("x") }])
+      assert.equal((await set(token, body)).status, 422, JSON.stringify(body));
+    await set(token, { sections: { contact: false } });
+    assert.equal((await ok("GET", "/api/p/sara")).provider.instagram, "");
+    await set(token, { cover: "orb", cover_url: null });
+    assert.equal((await set(token, { cover: "image" })).status, 422);
+  });
+
+  test("طريقة الحجز والشروط والتأكيد التلقائي", async () => {
+    const token = await signup();
+    await openWeek(token);
+    const s = await session(token);
+    assert.equal((await set(token, { booking_method: "whatsapp" })).status, 422);
+    await set(token, { booking_method: "whatsapp", whatsapp: "0911111111" });
+    assert.equal((await book("sara", s.id, "10:00")).status, 403);
+    await set(token, { booking_method: "both", auto_confirm: true, terms: ["شرط"] });
+    assert.equal((await book("sara", s.id, "10:00")).status, 422);
+    const r = await book("sara", s.id, "10:00", { accept_terms: true });
+    assert.equal(r.data.status, "confirmed");
+  });
+
+  test("مهلة الحجز ومداه", async () => {
+    const token = await signup();
+    await openWeek(token);
+    const s = await session(token);
+    const slots = async () => (await ok("GET", `/api/p/sara/services/${s.id}/slots?day=${tomorrow()}`)).slots;
+    await set(token, { min_notice_hours: 48 });
+    assert.deepEqual(await slots(), []);
+    assert.equal((await book("sara", s.id, "10:00")).status, 409);
+    await set(token, { min_notice_hours: 0, max_days_ahead: 1 });
+    assert.ok((await slots()).length);
+  });
+
+  test("إلغاء العميل حسب السياسة، ويحرّر الموعد", async () => {
+    const token = await signup();
+    await openWeek(token);
+    const s = await session(token);
+    const tok = (await book("sara", s.id, "10:00")).data.tracking_token;
+    const cancel = () => code("POST", `/api/bookings/track/${tok}/cancel`);
+    await set(token, { allow_cancel: false });
+    assert.equal((await ok("GET", "/api/bookings/track/" + tok)).can_cancel, false);
+    assert.equal(await cancel(), 409);
+    await set(token, { allow_cancel: true, cancel_hours: 72 });
+    assert.equal(await cancel(), 409);
+    await set(token, { cancel_hours: 0 });
+    assert.equal(await cancel(), 200);
+    assert.equal(await cancel(), 409);
+    assert.equal((await book("sara", s.id, "10:00")).status, 201);
+  });
+});
+
 describe("تزامن التسجيل", () => {
   test("نفس الرابط أو الهاتف معاً: حساب واحد فقط", async () => {
     useAtomicStore();

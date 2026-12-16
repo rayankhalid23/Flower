@@ -36,5 +36,14 @@ RESERVED_SLUGS = {
     "freelancer", "platform", "root", "index", "me", "settings",
 }
 THEMES = {"green", "sand", "blue", "rose", "ink"}
-COVERS = {"orb", "grad", "solid"}
+COVERS = {"orb", "grad", "solid", "image"}
+LAYOUTS = {"grid", "large", "slider", "list"}
+METHODS = {"online", "whatsapp", "both"}
+# إعدادات التخصيص (عمود JSON واحد) وقيمها الافتراضية
+SETTINGS_DEFAULTS = {
+    "logo_url": None, "cover_url": None, "works_layout": "grid", "booking_method": "online", "auto_confirm": False,
+    "min_notice_hours": 0, "max_days_ahead": 60, "allow_cancel": True, "cancel_hours": 24, "terms": [],
+    "thanks_message": "", "instagram": "", "facebook": "", "tiktok": "", "address": "", "map_url": "",
+    "hours_text": "",
+}
 SECTIONS = {"works", "services", "reviews", "contact"}

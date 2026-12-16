@@ -3,13 +3,14 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config
-from .database import Base, engine
+from .database import Base, add_missing_columns, engine
 from .routers import admin, auth, provider, public
 
 
 def create_app() -> FastAPI:
     app = FastAPI(title="Freelancer Platform API")
     Base.metadata.create_all(engine)
+    add_missing_columns()
     config.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
     for r in (auth.router, provider.router, public.router, admin.router):

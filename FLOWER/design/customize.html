@@ -8,6 +8,24 @@
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="site.css">
+<style>
+[hidden]{display:none!important}
+details.panel>summary{font-weight:800;font-size:17px;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+details.panel>summary::after{content:"+";color:var(--primary);font-size:22px;line-height:1}
+details.panel[open]>summary::after{content:"−"}
+details.panel>div{display:grid;gap:14px;margin-top:14px}
+.seg.two-k{grid-template-columns:1fr 1fr}
+.tpls{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.tpl{flex:0 0 108px;border:1.5px solid var(--line);background:#fff;border-radius:18px;padding:8px;cursor:pointer;font:inherit;font-weight:800;font-size:13px}
+.tpl i{display:block;height:56px;border-radius:12px;margin-bottom:8px}
+.ctl .field select,.ctl .field textarea,.ctl .field input{width:100%;background:var(--bg);border:1.5px solid transparent;border-radius:16px;padding:13px 14px;font:inherit;font-size:16px;font-weight:600;outline:0}
+.pick{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.thumb{width:64px;height:64px;border-radius:16px;background:var(--bg) center/cover;flex:none}
+.pick label{cursor:pointer}
+.note{color:var(--muted);font-size:13px}
+.savebar{position:sticky;bottom:0;background:var(--bg);padding:8px 0;z-index:3}
+@media (max-width:900px){.savebar{bottom:76px}}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -44,7 +62,13 @@
 
     <div class="cust">
       <div class="ctl">
-        <section class="panel"><h3>اللون</h3>
+        <details class="panel" open><summary>قوالب جاهزة</summary><div>
+          <div class="tpls" id="tpls"></div><small class="note">القالب يغيّر الشكل ونص الزر، وشروطك المكتوبة تبقى كما هي. اضغط حفظ لاعتماده.</small>
+        </div></details>
+        <details class="panel"><summary>الشعار والصورة الرئيسية</summary><div>
+          <div class="field"><span>الشعار أو صورتك</span><div class="pick"><div class="thumb" id="th-logo_url"></div><label class="btn soft sm">رفع صورة<input type="file" accept="image/*" data-up="logo_url" hidden></label><button type="button" class="btn ghost sm" data-rm="logo_url">إزالة</button></div></div><div class="field"><span>الصورة الرئيسية (الغلاف)</span><div class="pick"><div class="thumb" id="th-cover_url"></div><label class="btn soft sm">رفع صورة<input type="file" accept="image/*" data-up="cover_url" hidden></label><button type="button" class="btn ghost sm" data-rm="cover_url">إزالة</button></div></div><div class="field"><span>شكل الغلاف</span><div class="seg two-k" data-seg="cover"><button type="button" data-v="image">صورتي</button><button type="button" data-v="orb">كرة</button><button type="button" data-v="grad">تدرّج</button><button type="button" data-v="solid">سادة</button></div></div>
+        </div></details>
+        <details class="panel"><summary>اللون</summary><div>
           <div class="swatches" id="themes">
             <button class="sw on" data-t="green"  style="background:linear-gradient(135deg,#3E8F82,#0B3D38)" aria-label="أخضر"></button>
             <button class="sw" data-t="sand"  style="background:linear-gradient(135deg,#D99A3D,#6B4A1E)" aria-label="رملي"></button>
@@ -52,31 +76,27 @@
             <button class="sw" data-t="rose"  style="background:linear-gradient(135deg,#CC7A8A,#7A2F3E)" aria-label="وردي"></button>
             <button class="sw" data-t="ink"   style="background:linear-gradient(135deg,#4B5A6B,#0E141B)" aria-label="داكن"></button>
           </div>
-        </section>
-
-        <section class="panel"><h3>الغلاف</h3>
-          <div class="seg" id="covers"><button data-k="orb">كرة</button><button data-k="grad">تدرّج</button><button data-k="solid">سادة</button></div>
-        </section>
-
-        <section class="panel"><h3>المعلومات</h3>
-          <div class="two">
-            <label class="field"><span>الاسم</span><input id="in-name"></label>
-            <label class="field"><span>نبذة</span><input id="in-bio" maxlength="240"></label>
-            <div class="field"><span>نص الزر</span>
-              <div class="seg" id="btns"><button class="on">احجز موعداً</button><button>اطلب خدمة</button><button>تواصل معي</button></div>
-            </div>
-          </div>
-        </section>
-
-        <section class="panel"><h3>الأقسام</h3>
-          <label class="tg">أعمالي<input type="checkbox" checked data-s="works"><i></i></label>
-          <label class="tg">خدماتي<input type="checkbox" checked data-s="services"><i></i></label>
-          <label class="tg">التقييمات<input type="checkbox" checked data-s="reviews"><i></i></label>
-          <label class="tg">التواصل<input type="checkbox" checked data-s="contact"><i></i></label>
-        </section>
-
+        </div></details>
+        <details class="panel"><summary>المعلومات</summary><div>
+          <label class="field"><span>الاسم</span><input id="in-name" maxlength="80"></label><label class="field"><span>نبذة</span><input id="in-bio" maxlength="240"></label><label class="field"><span>المدينة</span><input id="in-city" maxlength="40"></label><div class="field"><span>نص الزر</span><div class="seg two-k" data-seg="button_text"><button type="button" data-v="احجز موعداً">احجز موعداً</button><button type="button" data-v="احجز مقعدك">احجز مقعدك</button><button type="button" data-v="اطلب خدمة">اطلب خدمة</button><button type="button" data-v="تواصل معي">تواصل معي</button></div></div>
+        </div></details>
+        <details class="panel"><summary>طريقة عرض أعمالي</summary><div>
+          <div class="seg two-k" data-seg="works_layout"><button type="button" data-v="grid">شبكة</button><button type="button" data-v="large">صور كبيرة</button><button type="button" data-v="slider">شريط سحب</button><button type="button" data-v="list">قائمة</button></div><small class="note">تضيف الصور من لوحة التحكم.</small>
+        </div></details>
+        <details class="panel"><summary>طريقة الحجز</summary><div>
+          <div class="seg" data-seg="booking_method"><button type="button" data-v="online">من الصفحة</button><button type="button" data-v="whatsapp">واتساب</button><button type="button" data-v="both">الاثنين</button></div><label class="tg">تأكيد الحجز تلقائياً<input type="checkbox" id="auto_confirm"><i></i></label><label class="field"><span>أقل مهلة قبل الموعد</span><select id="min_notice_hours"><option value="0">بدون</option><option value="2">ساعتان</option><option value="12">12 ساعة</option><option value="24">يوم</option><option value="48">يومان</option></select></label><label class="field"><span>الحجز مفتوح إلى</span><select id="max_days_ahead"><option value="14">أسبوعين</option><option value="30">شهر</option><option value="60">شهرين</option><option value="180">6 أشهر</option></select></label><label class="field"><span>رسالة تظهر بعد الحجز</span><input id="thanks_message" maxlength="200" placeholder="شكراً، سأتواصل معك قريباً"></label>
+        </div></details>
+        <details class="panel"><summary>الإلغاء والشروط</summary><div>
+          <label class="tg">العميل يقدر يلغي بنفسه<input type="checkbox" id="allow_cancel"><i></i></label><label class="field"><span>آخر وقت للإلغاء قبل الموعد</span><select id="cancel_hours"><option value="0">حتى وقت الموعد</option><option value="6">6 ساعات</option><option value="24">يوم</option><option value="48">يومان</option><option value="72">3 أيام</option></select></label><label class="field"><span>الشروط (كل شرط في سطر، حتى 10)</span><textarea id="terms" rows="5" placeholder="العربون لا يُسترد عند الإلغاء المتأخر"></textarea></label><small class="note">إن كتبت شروطاً، يوافق العميل عليها قبل إرسال الحجز.</small>
+        </div></details>
+        <details class="panel"><summary>التواصل</summary><div>
+          <label class="field"><span>واتساب</span><input id="whatsapp" type="tel" dir="ltr" placeholder="09XXXXXXXX"></label><label class="field"><span>إنستغرام (اسم المستخدم)</span><input id="instagram" dir="ltr"></label><label class="field"><span>فيسبوك (اسم الصفحة)</span><input id="facebook" dir="ltr"></label><label class="field"><span>تيك توك (اسم المستخدم)</span><input id="tiktok" dir="ltr"></label><label class="field"><span>العنوان</span><input id="address" maxlength="120"></label><label class="field"><span>رابط الخريطة</span><input id="map_url" dir="ltr" placeholder="https://maps.google.com/..."></label><label class="field"><span>أوقات العمل (نص)</span><input id="hours_text" maxlength="120" placeholder="يومياً من 10 ص إلى 8 م"></label>
+        </div></details>
+        <details class="panel"><summary>الأقسام الظاهرة</summary><div>
+          <label class="tg">أعمالي<input type="checkbox" data-s="works"><i></i></label><label class="tg">خدماتي<input type="checkbox" data-s="services"><i></i></label><label class="tg">التقييمات<input type="checkbox" data-s="reviews"><i></i></label><label class="tg">التواصل<input type="checkbox" data-s="contact"><i></i></label>
+        </div></details>
         <div class="err" id="err" hidden></div>
-        <div class="savebar"><button class="btn ghost" id="reset">إعادة الضبط</button><button class="btn primary" id="save">حفظ</button></div>
+        <div class="savebar"><button class="btn ghost" id="reset">تراجع</button><button class="btn primary" id="save" disabled>حفظ</button></div>
       </div>
 
       <aside class="live">
@@ -85,7 +105,7 @@
           <div class="cover" id="cover"></div>
           <div class="head"><div class="av" id="pv-av">س</div><h4 id="pv-name"></h4><div class="bio" id="pv-bio"></div></div>
           <a class="book" id="pv-btn" href="#">احجز موعداً</a>
-          <section data-sec="works"><h5>أعمالي</h5><div class="mini"><i></i><i></i><i></i></div></section>
+          <section data-sec="works"><h5>أعمالي</h5><div class="mini" id="pv-works"><i data-t="عمل أول"></i><i data-t="عمل ثاني"></i><i data-t="عمل ثالث"></i></div></section>
           <section data-sec="services"><h5>خدماتي</h5>
             <div class="svc">جلسة بورتريه <span class="num">120 د.ل</span></div>
             <div class="svc">تصوير منتجات <span class="num">200 د.ل</span></div></section>
@@ -108,39 +128,76 @@
 <script src="api.js"></script>
 <script>
 const $=id=>document.getElementById(id);
-const pv=$('pv'),cover=$('cover');
-const on=(g,b)=>{g.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on')};
-const COVER={orb:'',grad:'c-grad',solid:'c-solid'};
-const state={theme:'green',cover:'orb',button_text:'احجز موعداً'};
-function setTheme(k){state.theme=k;applyTheme(pv,k);on($('themes'),document.querySelector('[data-t='+k+']'))}
-function setCover(k){state.cover=k;cover.className='cover '+COVER[k];on($('covers'),document.querySelector('#covers [data-k='+k+']'))}
-function setBtn(t){state.button_text=t;$('pv-btn').textContent=t;[...$('btns').children].forEach(b=>b.classList.toggle('on',b.textContent===t))}
-$('themes').onclick=e=>{const b=e.target.closest('.sw');if(b)setTheme(b.dataset.t)};
-$('covers').onclick=e=>{const b=e.target.closest('button');if(b)setCover(b.dataset.k)};
-$('btns').onclick=e=>{const b=e.target.closest('button');if(b)setBtn(b.textContent)};
-$('in-name').oninput=e=>{$('pv-name').textContent=e.target.value;$('pv-av').textContent=e.target.value.trim()[0]||''};
-$('in-bio').oninput=e=>$('pv-bio').textContent=e.target.value;
-document.querySelectorAll('[data-s]').forEach(c=>c.onchange=()=>pv.querySelector('[data-sec='+c.dataset.s+']').hidden=!c.checked);
-const showErr=m=>{$('err').textContent=m;$('err').hidden=!m};
+const pv=$('pv');
+const INPUTS={'name':'in-name','bio':'in-bio','city':'in-city','whatsapp':'whatsapp','instagram':'instagram','facebook':'facebook','tiktok':'tiktok','address':'address','map_url':'map_url','hours_text':'hours_text','thanks_message':'thanks_message'};
+const NUMS=['min_notice_hours','max_days_ahead','cancel_hours'];
+const CHECKS=['auto_confirm','allow_cancel'];
+/* قوالب لفئات مقدّمي الخدمات */
+const TPL=[
+ {n:'مصوّر',theme:'ink',cover:'grad',works_layout:'large',button_text:'احجز موعداً',cancel_hours:48,terms:['العربون يؤكد الحجز','تُسلَّم الصور خلال 7 أيام']},
+ {n:'تجميل',theme:'rose',cover:'orb',works_layout:'grid',button_text:'احجز موعداً',cancel_hours:24,terms:['الرجاء الحضور في الموعد','العربون لا يُسترد عند الإلغاء المتأخر']},
+ {n:'ورش ودورات',theme:'sand',cover:'grad',works_layout:'slider',button_text:'احجز مقعدك',cancel_hours:72,terms:['المقعد يتأكد بعد دفع العربون']},
+ {n:'تدريب',theme:'green',cover:'solid',works_layout:'list',button_text:'احجز موعداً',cancel_hours:12,terms:['الإلغاء قبل الحصة بـ 12 ساعة على الأقل']},
+ {n:'خدمات وحِرف',theme:'blue',cover:'solid',works_layout:'grid',button_text:'اطلب خدمة',cancel_hours:24,terms:['السعر النهائي حسب المعاينة']},
+];
+let state={},loaded;
+const showErr=m=>{$('err').textContent=m;$('err').hidden=!m;if(m)$('err').scrollIntoView({block:'center'})};
+const mark=(g,v)=>g&&g.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v||b.dataset.t===v));
+const bg=u=>u?`url("${u}")`:'';
+
+function draw(){
+  applyTheme(pv,state.theme);mark($('themes'),state.theme);
+  document.querySelectorAll('[data-seg]').forEach(g=>mark(g,state[g.dataset.seg]));
+  const cover=$('cover');cover.className='cover '+({grad:'c-grad',solid:'c-solid'}[state.cover]||'');
+  cover.style.backgroundImage=state.cover==='image'?bg(state.cover_url):'';
+  const name=$('in-name').value.trim();$('pv-name').textContent=name;$('pv-bio').textContent=$('in-bio').value;
+  $('pv-av').style.backgroundImage=bg(state.logo_url);$('pv-av').textContent=state.logo_url?'':name[0]||'';
+  for(const k of ['logo_url','cover_url'])$('th-'+k).style.backgroundImage=bg(state[k]);
+  $('pv-works').className='mini '+state.works_layout;
+  $('pv-btn').textContent=state.booking_method==='whatsapp'?'احجز عبر واتساب':state.button_text;
+  document.querySelectorAll('[data-s]').forEach(c=>pv.querySelector('[data-sec='+c.dataset.s+']').hidden=!c.checked);
+}
 function fill(p){
+  state={...p};
   $('slug').textContent=location.host+'/u/'+p.slug;
   $('me-name').textContent=p.name;$('me-av').textContent=p.name[0];$('me-field').textContent=p.field;
-  $('in-name').value=p.name;$('in-bio').value=p.bio;$('pv-name').textContent=p.name;$('pv-av').textContent=p.name[0];$('pv-bio').textContent=p.bio;
-  setTheme(p.theme);setCover(p.cover);setBtn(p.button_text);
-  document.querySelectorAll('[data-s]').forEach(c=>{c.checked=p.sections[c.dataset.s]!==false;pv.querySelector('[data-sec='+c.dataset.s+']').hidden=!c.checked});
+  for(const [k,id] of Object.entries(INPUTS))$(id).value=p[k]??'';
+  NUMS.forEach(k=>{const s=$(k);if(![...s.options].some(o=>+o.value===p[k]))s.add(new Option(p[k],p[k]));s.value=p[k]});
+  CHECKS.forEach(k=>$(k).checked=!!p[k]);
+  $('terms').value=(p.terms||[]).join('\n');
+  document.querySelectorAll('[data-s]').forEach(c=>c.checked=p.sections[c.dataset.s]!==false);
+  draw();
 }
-let loaded;
-API.requireLogin().then(me=>{loaded=me.provider;if(!loaded){location.href='login.html';return}fill(loaded)}).catch(()=>{});
-$('reset').onclick=()=>loaded&&fill(loaded);
-$('save').onclick=async e=>{
-  const b=e.target;showErr('');b.disabled=true;
-  const sections={};document.querySelectorAll('[data-s]').forEach(c=>sections[c.dataset.s]=c.checked);
-  try{loaded=await API.patch('/api/provider/profile',{name:$('in-name').value,bio:$('in-bio').value,theme:state.theme,cover:state.cover,button_text:state.button_text,sections});
-    b.textContent='تم الحفظ ✓';setTimeout(()=>b.textContent='حفظ',1600)}
+$('tpls').innerHTML=TPL.map((t,i)=>`<button type="button" class="tpl" data-i="${i}"><i style="background:linear-gradient(135deg,${THEMES[t.theme][3]},${THEMES[t.theme][1]})"></i>${t.n}</button>`).join('');
+$('tpls').onclick=e=>{const b=e.target.closest('.tpl');if(!b)return;const {n,terms,cancel_hours,...look}=TPL[+b.dataset.i];
+  Object.assign(state,look);if(state.cover_url)state.cover='image';
+  $('cancel_hours').value=cancel_hours;if(!$('terms').value.trim())$('terms').value=terms.join('\n');draw()};
+$('themes').onclick=e=>{const b=e.target.closest('.sw');if(b){state.theme=b.dataset.t;draw()}};
+document.querySelectorAll('[data-seg]').forEach(g=>g.onclick=e=>{const b=e.target.closest('button');if(b){state[g.dataset.seg]=b.dataset.v;draw()}});
+['in-name','in-bio'].forEach(id=>$(id).oninput=draw);
+document.querySelectorAll('[data-s]').forEach(c=>c.onchange=draw);
+document.querySelectorAll('[data-up]').forEach(f=>f.onchange=async()=>{
+  const file=f.files[0];if(!file)return;showErr('');$('save').disabled=true;
+  try{state[f.dataset.up]=await API.upload(file);if(f.dataset.up==='cover_url')state.cover='image';draw()}
+  catch(ex){showErr(ex.message)}
+  f.value='';$('save').disabled=false;
+});
+document.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{state[b.dataset.rm]=null;if(b.dataset.rm==='cover_url'&&state.cover==='image')state.cover='orb';draw()});
+
+API.requireLogin().then(me=>{loaded=me.provider;if(!loaded){location.href='login.html';return}fill(loaded);$('save').disabled=false}).catch(ex=>{if(ex.message!=='no token')showErr(ex.message)});
+$('reset').onclick=()=>{if(loaded){showErr('');fill(loaded)}};
+$('save').onclick=async()=>{
+  const b=$('save');showErr('');b.disabled=true;
+  const body={theme:state.theme,cover:state.cover,button_text:state.button_text,works_layout:state.works_layout,booking_method:state.booking_method,
+    logo_url:state.logo_url,cover_url:state.cover_url,terms:$('terms').value.split('\n').map(t=>t.trim()).filter(Boolean),sections:{}};
+  for(const [k,id] of Object.entries(INPUTS))body[k]=$(id).value;
+  NUMS.forEach(k=>body[k]=+$(k).value);CHECKS.forEach(k=>body[k]=$(k).checked);
+  document.querySelectorAll('[data-s]').forEach(c=>body.sections[c.dataset.s]=c.checked);
+  try{loaded=await API.patch('/api/provider/profile',body);fill(loaded);b.textContent='تم الحفظ ✓';setTimeout(()=>b.textContent='حفظ',1600)}
   catch(ex){showErr(ex.message)}
   b.disabled=false;
 };
-$('copylink').onclick=()=>navigator.clipboard&&navigator.clipboard.writeText(location.origin+'/u/'+loaded.slug);
+$('copylink').onclick=()=>navigator.clipboard&&loaded&&navigator.clipboard.writeText(location.origin+'/u/'+loaded.slug);
 </script>
 </body>
 </html>

@@ -3,7 +3,16 @@
 import { createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 
 const THEMES = ["green", "sand", "blue", "rose", "ink"];
-const COVERS = ["orb", "grad", "solid"];
+const COVERS = ["orb", "grad", "solid", "image"];
+const LAYOUTS = ["grid", "large", "slider", "list"];
+const METHODS = ["online", "whatsapp", "both"];
+/* إعدادات التخصيص وقيمها الافتراضية (تُدمج مع المستندات القديمة عند القراءة) */
+export const DEFAULTS = {
+  logo_url: null, cover_url: null, works_layout: "grid", booking_method: "online", auto_confirm: false,
+  min_notice_hours: 0, max_days_ahead: 60, allow_cancel: true, cancel_hours: 24, terms: [], thanks_message: "",
+  instagram: "", facebook: "", tiktok: "", address: "", map_url: "", hours_text: "",
+};
+const full = (p) => ({ ...DEFAULTS, ...p });
 const SECTIONS = ["works", "services", "reviews", "contact"];
 const RESERVED = new Set(["admin", "api", "app", "login", "signup", "landing", "dashboard", "customize", "www",
   "p", "u", "static", "media", "help", "support", "about", "terms", "privacy", "freelancer", "platform", "root",
@@ -122,13 +131,16 @@ export function createApp({ db, media, secretEnv }) {
     .filter((b) => b.service_id === sid && ACTIVE.includes(b.status)).reduce((n, b) => n + b.seats, 0);
   const conflict = (doc, start, end) =>
     doc.bookings.some((b) => ACTIVE.includes(b.status) && b.starts_at < end && b.ends_at > start);
+  /** أقرب وأبعد وقت يقبله المزوّد (مهلة الحجز ومداه). */
   function freeSlots(doc, service, day, now) {
-    const out = new Set();
+    const out = new Set(), p = full(doc.profile);
+    const earliest = addMin(now, p.min_notice_hours * 60), lastDay = addMin(now, p.max_days_ahead * 1440).slice(0, 10);
+    if (day > lastDay) return [];
     for (const r of doc.availability.filter((r) => r.weekday === weekday(day))) {
       let cur = `${day}T${r.start_time}:00`;
       const limit = `${day}T${r.end_time}:00`;
       for (let end = addMin(cur, service.duration_min); end <= limit; cur = end, end = addMin(cur, service.duration_min)) {
-        if (cur > now && !conflict(doc, cur, end)) out.add(cur.slice(11, 16));
+        if (cur > earliest && !conflict(doc, cur, end)) out.add(cur.slice(11, 16));
       }
     }
     return [...out].sort();
@@ -176,6 +188,37 @@ export function createApp({ db, media, secretEnv }) {
     if (has("theme")) out.theme = oneOf(body.theme, THEMES, "اللون");
     if (has("cover")) out.cover = oneOf(body.cover, COVERS, "الغلاف");
     if (has("button_text")) out.button_text = str(body.button_text, "نص الزر", 2, 30);
+    for (const k of ["logo_url", "cover_url"]) if (body[k] !== undefined) {
+      const u = body[k] || null;
+      if (u && (typeof u !== "string" || u.length > 300 || !/^(https:\/\/|\/media\/)[^'"()\s<>]*$/.test(u))) bad("رابط الصورة غير صالح");
+      out[k] = u;
+    }
+    if (has("works_layout")) out.works_layout = oneOf(body.works_layout, LAYOUTS, "طريقة العرض");
+    if (has("booking_method")) out.booking_method = oneOf(body.booking_method, METHODS, "طريقة الحجز");
+    for (const k of ["auto_confirm", "allow_cancel"]) if (has(k)) out[k] = !!body[k];
+    if (has("min_notice_hours")) out.min_notice_hours = int(body.min_notice_hours, "مهلة الحجز", 0, 168);
+    if (has("max_days_ahead")) out.max_days_ahead = int(body.max_days_ahead, "مدى الحجز", 1, 365);
+    if (has("cancel_hours")) out.cancel_hours = int(body.cancel_hours, "مهلة الإلغاء", 0, 168);
+    if (has("terms")) {
+      if (!Array.isArray(body.terms) || body.terms.length > 10) bad("10 شروط كحد أقصى");
+      out.terms = body.terms.map((t) => str(t, "الشرط", 0, 200)).filter(Boolean);
+    }
+    for (const [k, max] of [["thanks_message", 200], ["address", 120], ["hours_text", 120]])
+      if (has(k)) out[k] = str(body[k], k, 0, max);
+    for (const k of ["instagram", "facebook", "tiktok"]) if (has(k)) {
+      const v = str(body[k], k, 0, 60).replace(/^@/, "");
+      if (!/^[A-Za-z0-9._-]*$/.test(v)) bad("اكتب اسم المستخدم فقط");
+      out[k] = v;
+    }
+    if (has("map_url")) {
+      const v = str(body.map_url, "رابط الخريطة", 0, 300);
+      if (v && !/^https:\/\/[^'"\s<>]+$/.test(v)) bad("رابط الخريطة يبدأ بـ https://");
+      out.map_url = v;
+    }
+    const cover = out.cover ?? current.cover, image = out.cover_url !== undefined ? out.cover_url : current.cover_url;
+    if (cover === "image" && !image) bad("ارفع صورة الغلاف أولاً");
+    if ((out.booking_method ?? current.booking_method) === "whatsapp" && !(out.whatsapp !== undefined ? out.whatsapp : current.whatsapp))
+      bad("الحجز عبر واتساب يحتاج رقم واتساب");
     if (has("sections")) {
       if (typeof body.sections !== "object" || !Object.keys(body.sections).every((k) => SECTIONS.includes(k))) bad("قسم غير معروف");
       out.sections = { ...current.sections };
@@ -207,7 +250,7 @@ export function createApp({ db, media, secretEnv }) {
     if (await db.get("phone/" + ph, { type: "json" })) fail(409, "رقم الهاتف مسجّل مسبقاً");
     const profile = {
       id: slug, slug, name, field: str(body.field, "المجال", 0, 30, "أخرى"), bio: "", city: "", whatsapp: null,
-      avatar_url: null, theme: "green", cover: "orb", button_text: "احجز موعداً",
+      avatar_url: null, theme: "ink", cover: "grad", works_layout: "large", button_text: "احجز موعداً",
       sections: { works: true, services: true, reviews: true, contact: true },
       status: "trial", trial_ends_at: addMin(nowLocal(), TRIAL_DAYS * 1440),
     };
@@ -218,7 +261,7 @@ export function createApp({ db, media, secretEnv }) {
       await db.delete("p/" + slug);
       fail(409, "رقم الهاتف مسجّل مسبقاً");
     }
-    return { status: 201, data: { token: await makeToken(user), provider: profile } };
+    return { status: 201, data: { token: await makeToken(user), provider: full(profile) } };
   });
 
   on("POST", "/api/auth/login", async ({ body }) => {
@@ -236,21 +279,21 @@ export function createApp({ db, media, secretEnv }) {
     if (user.fails.length) await db.setJSON("phone/" + ph, { ...user, fails: [] });
     const doc = await readDoc(user.slug);
     if (doc?.profile.status === "suspended") fail(403, "الحساب موقوف");
-    return { token: await makeToken(user), is_admin: false, provider: doc?.profile ?? null };
+    return { token: await makeToken(user), is_admin: false, provider: doc ? full(doc.profile) : null };
   });
 
   on("GET", "/api/me", async ({ req }) => {
     const user = await currentUser(req);
-    return { phone: user.phone, is_admin: false, provider: (await readDoc(user.slug))?.profile ?? null };
+    return { phone: user.phone, is_admin: false, provider: await readDoc(user.slug).then((d) => (d ? full(d.profile) : null)) };
   });
 
   // --- المزوّد (الهوية من التوكن فقط) ---
   const P = "/api/provider";
   const change = async (req, fn) => mutate((await provider(req)).slug, fn);
 
-  on("GET", P + "/profile", async ({ req }) => (await provider(req)).doc.profile);
+  on("GET", P + "/profile", async ({ req }) => full((await provider(req)).doc.profile));
   on("PATCH", P + "/profile", ({ req, body }) =>
-    change(req, (doc) => Object.assign(doc.profile, profilePatch(body, doc.profile))));
+    change(req, (doc) => (doc.profile = { ...full(doc.profile), ...profilePatch(body, full(doc.profile)) })));
 
   on("GET", P + "/services", async ({ req }) => {
     const { doc } = await provider(req);
@@ -399,11 +442,16 @@ export function createApp({ db, media, secretEnv }) {
 
   // --- العامة (من الـslug فقط) ---
   on("GET", "/api/p/:slug", async ({ params }) => {
-    const doc = await publicDoc(params.slug), p = doc.profile, sec = p.sections, now = nowLocal();
+    const doc = await publicDoc(params.slug), p = full(doc.profile), sec = p.sections, now = nowLocal();
     const { slug, name, bio, city, field, avatar_url, theme, cover, button_text } = p;
     return {
       provider: { slug, name, bio, city, field, avatar_url, theme, cover, button_text, sections: sec,
-        whatsapp: sec.contact ? p.whatsapp : null, accepting_bookings: ["trial", "active"].includes(p.status) },
+        whatsapp: sec.contact || p.booking_method !== "online" ? p.whatsapp : null,
+        accepting_bookings: ["trial", "active"].includes(p.status),
+        ...Object.fromEntries(["logo_url", "cover_url", "works_layout", "booking_method", "min_notice_hours",
+          "max_days_ahead", "allow_cancel", "cancel_hours", "terms", "thanks_message"].map((k) => [k, p[k]])),
+        ...Object.fromEntries(["instagram", "facebook", "tiktok", "address", "map_url", "hours_text"]
+          .map((k) => [k, sec.contact ? p[k] : ""])) },
       works: sec.works ? doc.works.filter((w) => w.visible).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
         .map(({ id, title, category, media_url }) => ({ id, title, category, media_url })) : [],
       services: sec.services ? doc.services.filter((s) => s.active && !(s.kind === "event" && s.starts_at < now)).map((s) => {
@@ -431,7 +479,10 @@ export function createApp({ db, media, secretEnv }) {
     const name = str(body.name, "الاسم", 2, 80), ph = phone(body.phone);
     const notes = str(body.notes, "ملاحظات", 0, 240, "");
     const data = await mutate(slug, (doc) => {
-      if (!["trial", "active"].includes(doc.profile.status)) fail(403, "هذه الصفحة لا تستقبل حجوزات حالياً");
+      const p = full(doc.profile);
+      if (!["trial", "active"].includes(p.status)) fail(403, "هذه الصفحة لا تستقبل حجوزات حالياً");
+      if (p.booking_method === "whatsapp") fail(403, "الحجز في هذه الصفحة عبر واتساب");
+      if (p.terms.length && body.accept_terms !== true) bad("يجب الموافقة على الشروط");
       const s = doc.services.find((x) => x.id === body.service_id && x.active);
       if (!s) fail(404, "الخدمة غير متاحة");
       if (doc.bookings.filter((b) => b.customer_phone === ph && b.status === "pending").length >= 3)
@@ -449,7 +500,7 @@ export function createApp({ db, media, secretEnv }) {
         start = s.starts_at;
       }
       const b = { id: nextId(doc), service_id: s.id, customer_name: name, customer_phone: ph, starts_at: start,
-        ends_at: addMin(start, s.duration_min), seats, status: "pending", paid_amount: 0, notes,
+        ends_at: addMin(start, s.duration_min), seats, status: p.auto_confirm ? "confirmed" : "pending", paid_amount: 0, notes,
         tracking_token: `${slug}.${randomBytes(18).toString("base64url")}`, created_at: now };
       doc.bookings.push(b);
       return { tracking_token: b.tracking_token, status: b.status, starts_at: start,
@@ -465,10 +516,24 @@ export function createApp({ db, media, secretEnv }) {
     if (!b) fail(404, "الحجز غير موجود");
     return { doc, b, slug };
   }
+  /** هل يقدر العميل يلغي بنفسه الآن؟ حسب سياسة المزوّد. */
+  function canCancel(p, b) {
+    return p.allow_cancel && ACTIVE.includes(b.status) && addMin(nowLocal(), p.cancel_hours * 60) < b.starts_at;
+  }
+  on("POST", "/api/bookings/track/:token/cancel", async ({ params }) => {
+    const { slug } = await byToken(params.token);
+    await mutate(slug, (doc) => {
+      const b = doc.bookings.find((x) => x.tracking_token === params.token);
+      if (!canCancel(full(doc.profile), b)) fail(409, "لا يمكن إلغاء هذا الحجز الآن، تواصل مع المزوّد");
+      b.status = "cancelled";
+    });
+    return { status: "cancelled" };
+  });
   on("GET", "/api/bookings/track/:token", async ({ params }) => {
     const { doc, b } = await byToken(params.token);
-    const s = doc.services.find((x) => x.id === b.service_id);
-    return { status: b.status, service_title: s.title, starts_at: b.starts_at, seats: b.seats, price: s.price * b.seats,
+    const s = doc.services.find((x) => x.id === b.service_id), p = full(doc.profile);
+    return { can_cancel: canCancel(p, b), allow_cancel: p.allow_cancel, cancel_hours: p.cancel_hours,
+      status: b.status, service_title: s.title, starts_at: b.starts_at, seats: b.seats, price: s.price * b.seats,
       paid_amount: b.paid_amount, customer_first_name: b.customer_name.split(/\s+/)[0],
       provider: { slug: doc.profile.slug, name: doc.profile.name, whatsapp: doc.profile.whatsapp } };
   });

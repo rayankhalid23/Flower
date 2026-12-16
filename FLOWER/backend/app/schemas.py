@@ -69,6 +69,70 @@ class ProfileUpdate(BaseModel):
     button_text: str | None = Field(default=None, min_length=2, max_length=30)
     avatar_url: str | None = Field(default=None, max_length=300)
     sections: dict[str, bool] | None = None
+    logo_url: str | None = Field(default=None, max_length=300)
+    cover_url: str | None = Field(default=None, max_length=300)
+    works_layout: str | None = None
+    booking_method: str | None = None
+    auto_confirm: bool | None = None
+    min_notice_hours: int | None = Field(default=None, ge=0, le=168)
+    max_days_ahead: int | None = Field(default=None, ge=1, le=365)
+    allow_cancel: bool | None = None
+    cancel_hours: int | None = Field(default=None, ge=0, le=168)
+    terms: list[str] | None = Field(default=None, max_length=10)
+    thanks_message: str | None = Field(default=None, max_length=200)
+    address: str | None = Field(default=None, max_length=120)
+    hours_text: str | None = Field(default=None, max_length=120)
+    map_url: str | None = Field(default=None, max_length=300)
+    instagram: str | None = Field(default=None, max_length=60)
+    facebook: str | None = Field(default=None, max_length=60)
+    tiktok: str | None = Field(default=None, max_length=60)
+
+    @field_validator("logo_url", "cover_url")
+    @classmethod
+    def _image(cls, v):
+        if v and not re.fullmatch(r"(https://|/media/)[^'\"()\s<>]*", v):
+            raise ValueError("رابط الصورة غير صالح")
+        return v or None
+
+    @field_validator("works_layout")
+    @classmethod
+    def _layout(cls, v):
+        if v is not None and v not in config.LAYOUTS:
+            raise ValueError("طريقة عرض غير معروفة")
+        return v
+
+    @field_validator("booking_method")
+    @classmethod
+    def _method(cls, v):
+        if v is not None and v not in config.METHODS:
+            raise ValueError("طريقة حجز غير معروفة")
+        return v
+
+    @field_validator("terms")
+    @classmethod
+    def _terms(cls, v):
+        if v is None:
+            return v
+        if any(len(t) > 200 for t in v):
+            raise ValueError("الشرط 200 حرف كحد أقصى")
+        return [t.strip() for t in v if t.strip()]
+
+    @field_validator("instagram", "facebook", "tiktok")
+    @classmethod
+    def _handle(cls, v):
+        if v is None:
+            return v
+        v = v.strip().removeprefix("@")
+        if not re.fullmatch(r"[A-Za-z0-9._-]*", v):
+            raise ValueError("اكتب اسم المستخدم فقط")
+        return v
+
+    @field_validator("map_url")
+    @classmethod
+    def _map(cls, v):
+        if v and not re.fullmatch(r"https://[^'\"\s<>]+", v):
+            raise ValueError("رابط الخريطة يبدأ بـ https://")
+        return v
 
     @field_validator("whatsapp")
     @classmethod
@@ -177,6 +241,7 @@ class BookingIn(BaseModel):
     starts_at: datetime | None = None
     seats: int = Field(default=1, ge=1, le=10)
     notes: str = Field(default="", max_length=240)
+    accept_terms: bool = False
     _p = field_validator("phone")(_phone)
 
     @field_validator("starts_at")

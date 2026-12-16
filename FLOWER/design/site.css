@@ -85,6 +85,26 @@ footer.foot nav{display:flex;gap:20px;font-weight:700}
 .pv .contact span{text-align:center;border:1.5px solid var(--soft);border-radius:999px;padding:9px;font-weight:800;color:var(--a);font-size:13px}
 .pv [hidden]{display:none}
 
+/* طرق عرض الأعمال (المعاينة والصفحة العامة) */
+.pv .mini i{background-size:cover;background-position:center;position:relative;overflow:hidden}
+.pv .mini.large{grid-template-columns:1fr}
+.pv .mini.large i{aspect-ratio:16/10}
+.pv .mini.slider{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
+.pv .mini.slider i{flex:0 0 68%;aspect-ratio:4/5;scroll-snap-align:start}
+.pv .mini.list{grid-template-columns:1fr}
+.pv .mini.list i{aspect-ratio:auto;height:72px;background-size:72px 100%;background-position:right;background-repeat:no-repeat;background-color:var(--soft)}
+.pv .mini.large i[data-t]::after,.pv .mini.slider i[data-t]::after{content:attr(data-t);position:absolute;inset-inline:0;bottom:0;padding:18px 12px 8px;background:linear-gradient(transparent,rgba(0,0,0,.65));color:#fff;font:700 13px/1.4 inherit;font-style:normal}
+.pv .mini.list i[data-t]::after{content:attr(data-t);position:absolute;right:84px;top:50%;transform:translateY(-50%);font-weight:800;font-style:normal}
+.pv .mini.list i:not([style]):nth-child(n){background-size:72px 100%}
+.pv .cover{background-size:cover!important;background-position:center!important}
+.pv .av{background-size:cover;background-position:center}
+.pv .contact a span{display:block}
+.pv .info{color:var(--muted);font-size:13px;margin-top:10px;text-align:center}
+.pv .info a{color:var(--a);font-weight:800}
+.terms{margin:0;padding:0 18px 0 0;color:var(--muted);font-size:13px;display:grid;gap:4px}
+.agree{display:flex;gap:10px;align-items:center;font-weight:700;font-size:14px}
+.agree input{width:20px;height:20px;accent-color:var(--primary)}
+
 /* ---------- signup ---------- */
 .signup .login-wrap{max-width:440px}
 .progress{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
@@ -164,8 +184,8 @@ footer.foot nav{display:flex;gap:20px;font-weight:700}
 .pub{max-width:480px;margin:0 auto;min-height:100dvh;background:#fff;position:relative;padding-bottom:96px}
 .pub .pv .cover{height:150px}
 .pub .pv{font-size:15px}
-.pub .pv .mini{grid-template-columns:repeat(3,1fr);gap:8px}
-.pub .pv .mini i{background-size:cover;background-position:center}
+.pub .pv .mini{gap:8px}
+.pub .pv .mini:not(.list) i{background-size:cover;background-position:center}
 .pub .svc{cursor:pointer;align-items:center}
 .pub .svc small{display:block;color:var(--muted);font-weight:500;font-size:12px}
 .stickybtn{position:fixed;bottom:0;inset-inline:0;max-width:480px;margin:0 auto;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(to top,#fff 70%,transparent)}

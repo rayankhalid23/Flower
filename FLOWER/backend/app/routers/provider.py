@@ -39,10 +39,26 @@ def update_profile(body: ProfileUpdate, p: Provider = Depends(current_provider),
     data = body.model_dump(exclude_unset=True)
     if "sections" in data and data["sections"] is not None:
         data["sections"] = {**p.sections, **data["sections"]}
+    settings = dict(p.settings or {})
     for k, v in data.items():
+        if k in config.SETTINGS_DEFAULTS:
+            if v is None and k not in ("logo_url", "cover_url"):
+                continue
+            settings[k] = v
+            continue
         if v is None and k in ("name", "button_text", "theme", "cover", "sections"):
             continue
         setattr(p, k, v)
+    p.settings = settings
+    opts = p.opts
+    error = None
+    if p.cover == "image" and not opts["cover_url"]:
+        error = "ارفع صورة الغلاف أولاً"
+    elif opts["booking_method"] == "whatsapp" and not p.whatsapp:
+        error = "الحجز عبر واتساب يحتاج رقم واتساب"
+    if error:
+        db.rollback()
+        raise HTTPException(422, error)
     db.commit()
     return profile_dict(p)
 

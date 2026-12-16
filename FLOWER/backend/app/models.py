@@ -3,6 +3,7 @@ from datetime import datetime
 from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from .config import SETTINGS_DEFAULTS
 from .database import Base
 from .timeutil import now_local
 
@@ -23,9 +24,14 @@ class Provider(Base):
     sections: Mapped[dict] = mapped_column(
         JSON, default=lambda: {"works": True, "services": True, "reviews": True, "contact": True}
     )
+    settings: Mapped[dict | None] = mapped_column(JSON, default=dict, nullable=True)
     status: Mapped[str] = mapped_column(String(12), default="trial")  # trial/active/expired/suspended
     trial_ends_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now_local)
+
+    @property
+    def opts(self) -> dict:
+        return {**SETTINGS_DEFAULTS, **(self.settings or {})}
 
 
 class User(Base):
