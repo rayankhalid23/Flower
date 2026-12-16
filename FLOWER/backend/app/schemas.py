@@ -1,5 +1,5 @@
 import re
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -9,6 +9,13 @@ from .security import normalize_phone
 
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{2,29}$")
 TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
+def to_local(v: datetime | None) -> datetime | None:
+    """موعد بمنطقة زمنية (مثلاً Z) يُحوَّل لتوقيت ليبيا؛ كل المواعيد تُخزَّن naive محلية."""
+    if v and v.tzinfo:
+        v = v.astimezone(timezone(timedelta(hours=config.LIBYA_UTC_OFFSET_HOURS))).replace(tzinfo=None)
+    return v
 
 
 def _phone(v: str) -> str:
@@ -102,6 +109,11 @@ class ServiceIn(BaseModel):
     location: str = Field(default="", max_length=120)
     active: bool = True
 
+    @field_validator("starts_at")
+    @classmethod
+    def _local(cls, v):
+        return to_local(v)
+
     @model_validator(mode="after")
     def _check(self):
         if self.deposit > self.price:
@@ -166,6 +178,11 @@ class BookingIn(BaseModel):
     seats: int = Field(default=1, ge=1, le=10)
     notes: str = Field(default="", max_length=240)
     _p = field_validator("phone")(_phone)
+
+    @field_validator("starts_at")
+    @classmethod
+    def _local(cls, v):
+        return to_local(v)
 
 
 class ReviewIn(BaseModel):

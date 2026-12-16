@@ -144,7 +144,7 @@ def add_review(token: str, body: ReviewIn, db: Session = Depends(get_db)):
         raise HTTPException(409, "التقييم بعد إتمام الخدمة")
     if db.scalar(select(Review.id).where(Review.booking_id == b.id)):
         raise HTTPException(409, "تم التقييم مسبقاً")
-    r = Review(provider_id=b.provider_id, booking_id=b.id, first_name=b.customer_name.split()[0],
+    r = Review(provider_id=b.provider_id, booking_id=b.id, first_name=b.customer_name.split()[0][:40],
                rating=body.rating, text=body.text, status="pending")
     db.add(r)
     db.commit()

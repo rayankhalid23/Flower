@@ -1,0 +1,27 @@
+# Render Blueprint — يُنسخ إلى جذر مستودع Flower (الكود داخل FLOWER/)
+services:
+  - type: web
+    name: flower-freelancer
+    runtime: python
+    plan: free
+    buildCommand: pip install -r FLOWER/backend/requirements.txt
+    startCommand: cd FLOWER/backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    buildFilter:
+      paths:
+        - FLOWER/**
+        - render.yaml
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: flower-db
+          property: connectionString
+databases:
+  - name: flower-db
+    plan: free

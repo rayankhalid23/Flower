@@ -4,7 +4,8 @@ from datetime import datetime, time, timedelta
 from pathlib import Path
 
 _tmp = Path(tempfile.mkdtemp(prefix="fp_tests_"))
-os.environ["DATABASE_URL"] = f"sqlite:///{_tmp / 'test.db'}"
+# TEST_DATABASE_URL يشغّل نفس الاختبارات على Postgres (قاعدة مؤقتة: تُمسح جداولها)
+os.environ["DATABASE_URL"] = os.getenv("TEST_DATABASE_URL") or f"sqlite:///{_tmp / 'test.db'}"
 os.environ["UPLOAD_DIR"] = str(_tmp / "uploads")
 os.environ["PBKDF2_ITERS"] = "1000"
 os.environ["SECRET_KEY"] = "test-secret-key-at-least-32-bytes-long-xx"
