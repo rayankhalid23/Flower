@@ -1,10 +1,17 @@
 import { getStore } from "@netlify/blobs";
 
-export default async () => {
-  const store = getStore({ name: "probe", consistency: "strong" });
-  const first = await store.set("k", "v", { onlyIfNew: true });
-  const second = await store.set("k", "other", { onlyIfNew: true });
-  return Response.json({ ok: true, value: await store.get("k"), first: first?.modified, second: second?.modified });
+import { createApp } from "../lib/app.mjs";
+
+let app;
+
+export default async (req) => {
+  // المخازن تُنشأ داخل الطلب: Netlify يوفّر بيئة Blobs وقت التنفيذ
+  app ??= createApp({
+    db: getStore({ name: "fp-data", consistency: "strong" }),
+    media: getStore({ name: "fp-media", consistency: "strong" }),
+    secretEnv: process.env.SECRET_KEY,
+  });
+  return app(req);
 };
 
-export const config = { path: "/api/health" };
+export const config = { path: ["/api/*", "/media/*"] };

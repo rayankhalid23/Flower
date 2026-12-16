@@ -1,5 +1,10 @@
 {
   "private": true,
   "type": "module",
-  "dependencies": { "@netlify/blobs": "^10.0.0" }
+  "scripts": {
+    "test": "node --test netlify/tests/"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^10.0.0"
+  }
 }
