@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F3F1EE">
+<title>خدماتي — Freelancer Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="site.css">
+<style>
+[hidden]{display:none!important}
+.stack{display:grid;gap:20px;max-width:760px}
+.svcrow{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.svcrow:first-child{border-top:0}
+.svcrow b{display:block}.svcrow small{color:var(--muted)}
+.svcrow .acts{grid-template-columns:repeat(3,auto);min-width:0}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stack form{display:grid;gap:12px}
+.stack .field input,.stack .field select{width:100%;background:var(--bg);border:1.5px solid transparent;border-radius:16px;padding:13px 14px;font:inherit;font-size:16px;font-weight:600;outline:0;text-align:right}
+.stack .field input:focus,.stack .field select:focus{border-color:var(--primary);background:#fff}
+.day{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.day:first-child{border-top:0}
+.day .tg{border:0;padding:0;justify-content:flex-start;gap:10px}
+.day input[type=time]{background:var(--bg);border:0;border-radius:12px;padding:10px;font:inherit;font-weight:700;width:100%}
+.day input:disabled{opacity:.35}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></symbol>
+  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></symbol>
+</svg>
+<div class="app">
+  <aside class="side">
+    <div class="logo-row"><b>Freelancer<span>Platform</span></b><div class="orb"></div></div>
+    <nav class="nav">
+      <a href="dashboard.html"><svg class="ico"><use href="#home"/></svg>الرئيسية</a>
+      <a class="on" href="services.html"><svg class="ico"><use href="#grid"/></svg>خدماتي</a>
+      <a href="customize.html"><svg class="ico"><use href="#globe"/></svg>صفحتي</a>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <header class="top"><div><h2>خدماتي</h2><p>ما يحجزه عملاؤك ومتى.</p></div></header>
+    <div class="stack">
+      <div class="err" id="err" hidden></div>
+
+      <section class="panel"><h3>الخدمات</h3><div id="list"><div class="empty">جاري التحميل…</div></div></section>
+
+      <section class="panel"><h3 id="ftitle">خدمة جديدة</h3>
+        <form id="svc">
+          <div class="seg" id="kinds" style="grid-template-columns:1fr 1fr"><button type="button" class="on" data-k="session">جلسة بموعد</button><button type="button" data-k="event">فعالية بمقاعد</button></div>
+          <label class="field"><span>العنوان</span><input id="title" maxlength="100" placeholder="جلسة تصوير" required></label>
+          <div class="two-col">
+            <label class="field"><span>السعر (د.ل)</span><input id="price" type="number" min="0" step="1" dir="ltr" value="0"></label>
+            <label class="field"><span>العربون (د.ل)</span><input id="deposit" type="number" min="0" step="1" dir="ltr" value="0"></label>
+            <label class="field"><span>المدة (دقيقة)</span><input id="duration" type="number" min="10" max="720" step="5" dir="ltr" value="60"></label>
+            <label class="field ev" hidden><span>عدد المقاعد</span><input id="capacity" type="number" min="1" max="500" dir="ltr" value="10"></label>
+          </div>
+          <label class="field ev" hidden><span>التاريخ والوقت</span><input id="starts" type="datetime-local" dir="ltr"></label>
+          <label class="field"><span>المكان (اختياري)</span><input id="location" maxlength="120"></label>
+          <div class="pair"><button class="btn primary" id="ssave">إضافة</button><button type="button" class="btn ghost" id="scancel" hidden>إلغاء التعديل</button></div>
+        </form>
+      </section>
+
+      <section class="panel"><h3>أوقات العمل <small>للجلسات</small></h3>
+        <div id="days"></div>
+        <button class="btn primary" id="asave" style="margin-top:14px" disabled>حفظ الأوقات</button>
+      </section>
+
+      <section class="panel"><h3>حسابات الدفع <small>تظهر للعميل</small></h3>
+        <div id="pays"></div>
+        <form id="pay" style="margin-top:12px">
+          <div class="two-col">
+            <label class="field"><span>اسم صاحب الحساب</span><input id="holder" maxlength="80" required></label>
+            <label class="field"><span>المصرف</span><input id="bank" maxlength="60"></label>
+          </div>
+          <label class="field"><span>رقم الحساب / IBAN</span><input id="iban" maxlength="40" dir="ltr"></label>
+          <button class="btn soft">إضافة حساب</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <nav class="tabbar" style="grid-template-columns:repeat(3,1fr)">
+    <a href="dashboard.html"><svg class="ico"><use href="#home"/></svg>الرئيسية</a>
+    <a class="on" href="services.html"><svg class="ico"><use href="#grid"/></svg>خدماتي</a>
+    <a href="customize.html"><svg class="ico"><use href="#globe"/></svg>صفحتي</a>
+  </nav>
+</div>
+<div class="toast" id="toast"></div>
+<script src="api.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)};
+let services=[],kind='session',editing=null;
+/* 0=الاثنين (كما في الـAPI)، والعرض يبدأ من السبت */
+const DAYS=[[5,'السبت'],[6,'الأحد'],[0,'الاثنين'],[1,'الثلاثاء'],[2,'الأربعاء'],[3,'الخميس'],[4,'الجمعة']];
+async function guard(fn){$('err').hidden=true;try{await fn()}catch(e){$('err').textContent=e.message;$('err').hidden=false;$('err').scrollIntoView({block:'center',behavior:'smooth'})}}
+
+function setKind(k){kind=k;[...$('kinds').children].forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+  document.querySelectorAll('.ev').forEach(e=>e.hidden=k!=='event')}
+$('kinds').onclick=e=>{const b=e.target.closest('button');if(b&&!editing)setKind(b.dataset.k)};
+function resetForm(){editing=null;$('svc').reset();setKind('session');$('ftitle').textContent='خدمة جديدة';$('ssave').textContent='إضافة';$('scancel').hidden=true}
+$('scancel').onclick=resetForm;
+
+const bodyOf=s=>({kind:s.kind,title:s.title,description:s.description,price:s.price,deposit:s.deposit,duration_min:s.duration_min,capacity:s.capacity,starts_at:s.starts_at,location:s.location,active:s.active});
+async function loadServices(){
+  services=await API.get('/api/provider/services');
+  $('list').innerHTML=services.length?services.map(s=>`<div class="svcrow"><div><b>${esc(s.title)} ${s.active?'':'<span class="chip gray">مخفية</span>'}</b>
+    <small>${s.kind==='event'?`${fmtDay(s.starts_at)} · ${fmtTime(s.starts_at)} · <span class="num">${s.seats_taken}/${s.capacity}</span> مقعد`:`<span class="num">${s.duration_min}</span> دقيقة`} · <span class="num">${s.price}</span> د.ل</small></div>
+    <div class="acts"><button class="btn soft sm" data-a="edit" data-id="${s.id}">تعديل</button><button class="btn ghost sm" data-a="toggle" data-id="${s.id}">${s.active?'إخفاء':'إظهار'}</button><button class="btn ghost sm" data-a="del" data-id="${s.id}">حذف</button></div></div>`).join('')
+    :'<div class="empty">أضف أول خدمة من النموذج تحت</div>';
+}
+$('list').onclick=e=>{const b=e.target.closest('button[data-a]');if(!b)return;const s=services.find(x=>x.id===+b.dataset.id);
+  guard(async()=>{
+    if(b.dataset.a==='edit'){editing=s.id;setKind(s.kind);$('title').value=s.title;$('price').value=s.price;$('deposit').value=s.deposit;$('duration').value=s.duration_min;
+      $('capacity').value=s.capacity||10;$('starts').value=s.starts_at?s.starts_at.slice(0,16):'';$('location').value=s.location;
+      $('ftitle').textContent='تعديل الخدمة';$('ssave').textContent='حفظ التعديل';$('scancel').hidden=false;$('svc').scrollIntoView({behavior:'smooth'});return}
+    if(b.dataset.a==='toggle')await API.put('/api/provider/services/'+s.id,{...bodyOf(s),active:!s.active});
+    if(b.dataset.a==='del'){if(!confirm('حذف «'+s.title+'»؟'))return;const r=await API.del('/api/provider/services/'+s.id);if(r.deactivated)toast('لها حجوزات، فأُخفيت بدل الحذف')}
+    if(editing===s.id)resetForm();
+    await loadServices();
+  })};
+$('svc').onsubmit=e=>{e.preventDefault();guard(async()=>{
+  const old=services.find(s=>s.id===editing);
+  const body={kind,title:$('title').value,description:old?old.description:'',price:+$('price').value,deposit:+$('deposit').value,duration_min:+$('duration').value,
+    location:$('location').value,active:old?old.active:true,capacity:kind==='event'?+$('capacity').value:null,starts_at:kind==='event'&&$('starts').value?$('starts').value+':00':null};
+  $('ssave').disabled=true;
+  try{editing?await API.put('/api/provider/services/'+editing,body):await API.post('/api/provider/services',body);toast('تم الحفظ');resetForm();await loadServices()}
+  finally{$('ssave').disabled=false}
+})};
+
+async function loadDays(){
+  const rows=await API.get('/api/provider/availability');
+  $('days').innerHTML=DAYS.map(([d,name])=>{const mine=rows.filter(r=>r.weekday===d),r=mine[0];
+    /* أكثر من فترة في اليوم (عبر الـAPI) تُحفظ كما هي ما لم تُغيَّر */
+    return `<div class="day" data-d="${d}" data-rows='${esc(JSON.stringify(mine))}'><label class="tg"><input type="checkbox" ${r?'checked':''}><i></i>${name}</label>
+      <input type="time" value="${r?r.start_time:'09:00'}" ${r?'':'disabled'} aria-label="من"><input type="time" value="${r?r.end_time:'17:00'}" ${r?'':'disabled'} aria-label="إلى"></div>`}).join('');
+  $('asave').disabled=false;
+}
+$('days').onchange=e=>{const row=e.target.closest('.day');row.dataset.dirty='1';
+  if(e.target.type==='checkbox')row.querySelectorAll('input[type=time]').forEach(i=>i.disabled=!e.target.checked)};
+$('asave').onclick=()=>guard(async()=>{
+  const rows=[];
+  document.querySelectorAll('.day').forEach(el=>{
+    if(!el.querySelector('input[type=checkbox]').checked)return;
+    if(!el.dataset.dirty){rows.push(...JSON.parse(el.dataset.rows));return}
+    const [a,b]=el.querySelectorAll('input[type=time]');rows.push({weekday:+el.dataset.d,start_time:a.value,end_time:b.value});
+  });
+  await API.put('/api/provider/availability',rows);toast('تم حفظ الأوقات');await loadDays();
+});
+
+async function loadPays(){
+  const list=await API.get('/api/provider/payment-accounts');
+  $('pays').innerHTML=list.map(a=>`<div class="svcrow"><div><b>${esc(a.holder_name)}</b><small>${esc(a.bank)} <span class="num">${esc(a.iban)}</span></small></div>
+    <button class="btn ghost sm" data-id="${a.id}">حذف</button></div>`).join('');
+}
+$('pays').onclick=e=>{const b=e.target.closest('button[data-id]');if(!b||!confirm('حذف الحساب؟'))return;
+  guard(async()=>{await API.del('/api/provider/payment-accounts/'+b.dataset.id);await loadPays()})};
+$('pay').onsubmit=e=>{e.preventDefault();guard(async()=>{
+  await API.post('/api/provider/payment-accounts',{holder_name:$('holder').value,bank:$('bank').value,iban:$('iban').value});
+  $('pay').reset();toast('تمت الإضافة');await loadPays()})};
+
+API.requireLogin().then(()=>guard(()=>Promise.all([loadServices(),loadDays(),loadPays()]))).catch(()=>{});
+</script>
+</body>
+</html>
