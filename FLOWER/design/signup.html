@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F3F1EE">
+<title>حساب جديد — Freelancer Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body class="signup">
+<main class="login">
+  <div class="halo orb"></div>
+  <div class="login-wrap">
+    <div class="brand" style="margin-bottom:20px">
+      <a href="landing.html"><div class="logo orb" style="width:56px;height:56px;margin-bottom:12px"></div></a>
+      <h1 style="font-size:22px">Freelancer <span>Platform</span></h1>
+    </div>
+
+    <form class="card" onsubmit="return false">
+      <div class="err" id="err" hidden></div>
+      <div class="progress"><i class="on"></i><i></i><i></i></div>
+      <div class="stephead"><h2 id="title">بياناتك</h2><small class="num" id="count">1 / 3</small></div>
+
+      <!-- 1 -->
+      <div class="step-pane on">
+        <label class="field"><span>الاسم</span><input id="name" placeholder="سارة المبروك"></label>
+        <label class="field"><span>رقم الهاتف</span><input id="phone" type="tel" dir="ltr" inputmode="numeric" maxlength="14" placeholder="09XXXXXXXX"></label>
+      </div>
+
+      <!-- 2 -->
+      <div class="step-pane">
+        <div class="field"><span>مجالك</span>
+          <div class="opts" data-group="field">
+            <button type="button" class="opt on">تصوير</button><button type="button" class="opt">تصميم</button>
+            <button type="button" class="opt">تدريب</button><button type="button" class="opt">تجميل</button>
+            <button type="button" class="opt">استشارات</button><button type="button" class="opt">أخرى</button>
+          </div>
+        </div>
+        <div class="field"><span>نمط الحجز</span>
+          <div class="opts" data-group="mode">
+            <button type="button" class="opt on">جلسة بموعد<small>أوقات يختارها العميل</small></button>
+            <button type="button" class="opt">فعالية بمقاعد<small>ورشة أو دورة</small></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 -->
+      <div class="step-pane">
+        <label class="field"><span>رابط صفحتك</span>
+          <div class="slug"><span>freelancer.ly/</span><input id="slug" dir="ltr" placeholder="sara" autocomplete="off"></div>
+        </label>
+        <div class="hint" id="hint"></div>
+        <label class="field"><span>الرقم السري</span>
+          <div class="pw"><input id="pin" type="password" dir="ltr" placeholder="6 أرقام على الأقل">
+            <button class="eye" type="button" aria-label="إظهار" onclick="const p=document.getElementById('pin');p.type=p.type==='password'?'text':'password'"><svg class="ico" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+        </label>
+      </div>
+
+      <div class="done" id="done"><div class="orb"></div><h2>تم إنشاء صفحتك</h2><div class="num" style="color:var(--primary);font-weight:800" id="final"></div>
+        <a class="btn primary" href="customize.html" style="margin-top:6px">خصّص صفحتك</a></div>
+
+      <div class="btnrow solo" id="nav"><button class="btn primary" id="next" type="button">التالي</button></div>
+      <div class="links" id="alt"><a href="login.html">عندي حساب</a><a href="landing.html">رجوع</a></div>
+    </form>
+  </div>
+</main>
+<script src="api.js"></script>
+<script>
+const panes=[...document.querySelectorAll('.step-pane')],bars=[...document.querySelectorAll('.progress i')];
+const titles=['بياناتك','خدمتك','صفحتك'];let s=0;
+const nav=document.getElementById('nav'),next=document.getElementById('next');
+function show(){panes.forEach((p,i)=>p.classList.toggle('on',i===s));bars.forEach((b,i)=>b.classList.toggle('on',i<=s));
+  document.getElementById('title').textContent=titles[s];document.getElementById('count').textContent=(s+1)+' / 3';
+  next.textContent=s===2?'إنشاء الصفحة':'التالي';
+  nav.className='btnrow'+(s?'':' solo');
+  if(s&&!document.getElementById('back')){const b=document.createElement('button');b.id='back';b.type='button';b.className='btn ghost';b.textContent='السابق';b.onclick=()=>{s--;show()};nav.prepend(b)}
+  if(!s){const b=document.getElementById('back');b&&b.remove()}}
+const err=document.getElementById('err'),showErr=m=>{err.textContent=m;err.hidden=!m};
+const val=id=>document.getElementById(id).value.trim();
+next.onclick=async()=>{ showErr('');
+  if(s===0){ if(val('name').length<2) return showErr('اكتب اسمك'); if(!/^(\+?218|0)?9\d{8}$/.test(val('phone').replace(/\s/g,''))) return showErr('رقم الهاتف غير صحيح (09XXXXXXXX)'); }
+  if(s<2){s++;show();return}
+  const field=document.querySelector('[data-group=field] .opt.on').childNodes[0].textContent.trim();
+  next.disabled=true;
+  try{
+    const r=await API.post('/api/auth/signup',{name:val('name'),phone:val('phone'),pin:val('pin'),slug:val('slug'),field},{auth:false});
+    API.token=r.token;
+    panes.forEach(p=>p.classList.remove('on'));nav.style.display='none';document.getElementById('alt').style.display='none';
+    document.querySelector('.stephead').style.display='none';document.querySelector('.progress').style.display='none';
+    document.getElementById('final').textContent='freelancer.ly/'+r.provider.slug;document.getElementById('done').classList.add('on');
+  }catch(ex){ showErr(ex.message); if(/هاتف/.test(ex.message)){s=0;show()} next.disabled=false }
+};
+document.querySelectorAll('.opts').forEach(g=>g.addEventListener('click',e=>{const o=e.target.closest('.opt');if(!o)return;g.querySelectorAll('.opt').forEach(x=>x.classList.remove('on'));o.classList.add('on')}));
+let t;document.getElementById('slug').addEventListener('input',e=>{e.target.value=e.target.value.toLowerCase().replace(/[^a-z0-9-]/g,'');
+  const h=document.getElementById('hint');h.textContent='';clearTimeout(t);if(e.target.value.length<3)return;
+  t=setTimeout(async()=>{const r=await API.get('/api/auth/slug-check?slug='+encodeURIComponent(e.target.value),{auth:false});
+    h.style.color=r.available?'var(--primary)':'var(--danger)';
+    h.textContent=r.available?'✓ الرابط متاح':({taken:'الرابط مستخدم',reserved:'الرابط محجوز',invalid:'رابط غير صالح'})[r.reason]},300)});
+</script>
+</body>
+</html>

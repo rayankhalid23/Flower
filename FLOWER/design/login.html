@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F3F1EE">
+<title>تسجيل الدخول — Freelancer Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<main class="login">
+  <div class="halo orb"></div>
+  <div class="login-wrap">
+    <div class="brand">
+      <div class="logo orb"></div>
+      <h1>Freelancer <span>Platform</span></h1>
+      <p>حجوزاتك وأعمالك في مكان واحد</p>
+    </div>
+    <form class="card" id="f">
+      <div class="err" id="err" hidden></div>
+      <label class="field"><span>رقم الهاتف</span>
+        <input id="phone" type="tel" dir="ltr" inputmode="numeric" maxlength="14" placeholder="09XXXXXXXX" autocomplete="username">
+      </label>
+      <label class="field"><span>الرقم السري</span>
+        <div class="pw">
+          <input id="pin" type="password" dir="ltr" autocomplete="current-password" placeholder="••••••">
+          <button class="eye" type="button" aria-label="إظهار" onclick="const p=document.getElementById('pin');p.type=p.type==='password'?'text':'password'">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </label>
+      <button class="btn primary" id="go" type="submit">دخول</button>
+      <div class="links"><a href="#">نسيت الرقم السري؟</a><a href="signup.html">حساب مزوّد جديد</a></div>
+    </form>
+  </div>
+</main>
+<script src="api.js"></script>
+<script>
+if (API.token) API.get('/api/me').then(() => location.href = 'dashboard.html').catch(() => { API.token = null; });
+const err = document.getElementById('err'), go = document.getElementById('go');
+document.getElementById('f').addEventListener('submit', async (e) => {
+  e.preventDefault(); err.hidden = true; go.disabled = true;
+  try {
+    const r = await API.post('/api/auth/login', { phone: phone.value, pin: pin.value }, { auth: false });
+    API.token = r.token;
+    location.href = r.is_admin && !r.provider ? 'admin.html' : 'dashboard.html';
+  } catch (ex) { err.textContent = ex.message; err.hidden = false; go.disabled = false; }
+});
+</script>
+</body>
+</html>

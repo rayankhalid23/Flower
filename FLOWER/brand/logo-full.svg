@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 120" width="520" height="120">
+  <defs>
+    <radialGradient id="orb" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#0B3D38"/>
+      <stop offset=".38" stop-color="#14574F"/>
+      <stop offset=".72" stop-color="#3E8F82"/>
+      <stop offset=".9" stop-color="#9ACFC3"/>
+      <stop offset="1" stop-color="#CFE8E1" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="60" cy="60" r="58" fill="url(#orb)"/>
+  <text x="140" y="75" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-size="42" font-weight="700" fill="#10231F" letter-spacing="-0.5">Freelancer <tspan font-weight="400" fill="#14574F">Platform</tspan></text>
+</svg>
